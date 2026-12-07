@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}{{ t.courses_title }} – {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:10px;">
+  <a href="/" style="font-size:13px; font-weight:600; color:var(--text-secondary);">{{ t.back_to_dashboard }}</a>
+</div>
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ t.courses_eyebrow }}</div>
+    <h1 class="page-title">{{ t.courses_title }}</h1>
+    <p class="page-subtitle">{{ t.courses_subtitle }}</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-outline" onclick="toggleModal('sessionModal', true)">{{ t.btn_create_session }}</button>
+    <button type="button" class="btn btn-outline" onclick="openCreateModuleModal()">{{ t.btn_create_module }}</button>
+    <button type="button" class="btn btn-primary" onclick="toggleModal('courseModal', true)">{{ t.btn_create_course }}</button>
+  </div>
+</div>
+
+<!-- 3 Tarjetas resumen calculadas -->
+<div class="kpi-grid-3">
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>{{ t.card_active_modules }}</span></div>
+    <div class="kpi-value-row"><span class="kpi-value">{{ active_modules_count }}</span></div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>{{ t.card_scheduled_sessions }}</span></div>
+    <div class="kpi-value-row"><span class="kpi-value">{{ scheduled_sessions_count }}</span></div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>{{ t.card_assigned_employees }}</span></div>
+    <div class="kpi-value-row"><span class="kpi-value">{{ assigned_employees_count }}</span></div>
+  </div>
+</div>
+
+<!-- Tabla Módulos de capacitación -->
+<div class="card table-card">
+  <div class="table-toolbar">
+    <div>
+      <h3 class="card-title">{{ t.table_modules_title }}</h3>
+      <p class="card-subtitle">{{ t.table_modules_subtitle }}</p>
+    </div>
+    <div class="table-search">
+      <svg class="topbar-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" data-filter-table="modulesTable" value="{{ q }}" placeholder="{{ t.search_module_placeholder }}">
+    </div>
+  </div>
+
+  <table class="data-table" id="modulesTable">
+    <thead>
+      <tr>
+        <th>{{ t.col_module }}</th>
+        <th>{{ t.col_code }}</th>
+        <th>{{ t.col_duration }}</th>
+        <th>{{ t.col_sessions }}</th>
+        <th>{{ t.col_assigned }}</th>
+        <th>{{ t.col_status }}</th>
+        <th>{{ t.col_action }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for mod in module_rows %}
+      <tr>
+        <td><strong>{{ mod.name }}</strong></td>
+        <td><span class="code-badge">{{ mod.code }}</span></td>
+        <td>{{ mod.hours }} h</td>
+        <td>{{ mod.sessions_count }}</td>
+        <td>{{ mod.assigned_count }}</td>
+        <td>
+          {% if mod.status == 'published' %}
+            <span class="pill pill-green">{{ t.status_published }}</span>
+          {% else %}
+            <span class="pill pill-orange">{{ t.status_draft }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="display:flex; gap:8px;">
+            <button type="button"
+                    class="btn btn-outline btn-sm"
+                    data-id="{{ mod.id }}"
+                    data-code="{{ mod.code }}"
+                    data-name="{{ mod.name_es }}"
+                    data-name-ar="{{ mod.name_ar }}"
+                    data-hours="{{ mod.hours }}"
+                    data-status="{{ mod.status }}"
+                    data-area="{{ mod.area_id }}"
+                    data-role="{{ mod.erp_role_required }}"
+                    data-desc="{{ mod.description }}"
+                    onclick="openEditModuleModal(this)">{{ t.action_edit }}</button>
+            <a href="/courses/modules/{{ mod.id }}/preview/" class="btn btn-outline btn-sm">{{ t.action_preview }}</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal Crear/Editar Módulo -->
+<div class="modal-backdrop" id="moduleModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Módulo de Capacitación ERP</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleModal('moduleModal', false)">{{ t.close }}</button>
+    </div>
+    <form method="post" action="/courses/modules/save/">
+      {% csrf_token %}
+      <input type="hidden" name="module_id" id="modIdInput">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Código</label>
+          <input type="text" name="code" id="modCodeInput" class="form-control" required placeholder="FIN-101">
+        </div>
+        <div class="form-group">
+          <label>Duración (horas)</label>
+          <input type="number" name="hours" id="modHoursInput" class="form-control" min="1" max="100" required value="6">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Nombre (Español)</label>
+        <input type="text" name="name" id="modNameInput" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label>Nombre (Árabe)</label>
+        <input type="text" name="name_ar" id="modNameArInput" class="form-control" dir="rtl">
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Área</label>
+          <select name="area_id" id="modAreaInput" class="form-control" required>
+            {% for a in areas %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select name="status" id="modStatusInput" class="form-control">
+            <option value="published">{{ t.status_published }}</option>
+            <option value="draft">{{ t.status_draft }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Rol ERP requerido</label>
+        <select name="erp_role_required" id="modRoleInput" class="form-control">
+          {% for role_key, role_lbl in erp_roles.items %}
+            <option value="{{ role_key }}">{{ role_lbl.0 }} ({{ role_key }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Descripción</label>
+        <textarea name="description" id="modDescInput" class="form-control"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="toggleModal('moduleModal', false)">{{ t.close }}</button>
+        <button type="submit" class="btn btn-primary">Guardar módulo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Crear Curso -->
+<div class="modal-backdrop" id="courseModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">{{ t.btn_create_course }}</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleModal('courseModal', false)">{{ t.close }}</button>
+    </div>
+    <form method="post" action="/courses/create/">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Módulo padre</label>
+        <select name="module_id" class="form-control" required>
+          {% for m in all_modules %}<option value="{{ m.id }}">{{ m.code }} – {{ m.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Código del curso</label>
+          <input type="text" name="code" class="form-control" required placeholder="FIN-210">
+        </div>
+        <div class="form-group">
+          <label>Horas</label>
+          <input type="number" name="hours" class="form-control" min="1" value="4" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Nombre del curso</label>
+        <input type="text" name="name" class="form-control" required>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Estado</label>
+          <select name="status" class="form-control">
+            <option value="published">{{ t.status_published }}</option>
+            <option value="draft">{{ t.status_draft }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nota mínima (%)</label>
+          <input type="number" name="min_score" class="form-control" min="50" max="100" value="70">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="toggleModal('courseModal', false)">{{ t.close }}</button>
+        <button type="submit" class="btn btn-primary">Crear curso</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Crear Sesión -->
+<div class="modal-backdrop" id="sessionModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">{{ t.btn_create_session }}</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleModal('sessionModal', false)">{{ t.close }}</button>
+    </div>
+    <form method="post" action="/courses/sessions/create/">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Curso</label>
+        <select name="course_id" class="form-control" required>
+          {% for c in courses %}<option value="{{ c.id }}">{{ c.code }} – {{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>N° Sesión</label>
+          <input type="number" name="session_number" class="form-control" min="1" value="1" required>
+        </div>
+        <div class="form-group">
+          <label>Cupo total</label>
+          <input type="number" name="total_capacity" class="form-control" min="1" value="15" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Título de sesión</label>
+        <input type="text" name="title" class="form-control" required placeholder="Sesión práctica Oracle ERP">
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Fecha</label>
+          <input type="date" name="date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Hora</label>
+          <input type="time" name="time" class="form-control" required value="09:00">
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Rol objetivo ERP</label>
+          <select name="target_role" class="form-control">
+            {% for role_key, role_lbl in erp_roles.items %}
+              <option value="{{ role_key }}">{{ role_lbl.0 }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Instructor</label>
+          <select name="instructor_id" class="form-control">
+            <option value="">-- Por asignar --</option>
+            {% for inst in instructors %}<option value="{{ inst.id }}">{{ inst.full_name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="toggleModal('sessionModal', false)">{{ t.close }}</button>
+        <button type="submit" class="btn btn-primary">Crear sesión</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

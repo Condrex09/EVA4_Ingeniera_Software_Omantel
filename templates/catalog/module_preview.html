@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ module.code }} – {{ t.action_preview }}{% endblock %}
+{% block content %}
+<div style="margin-bottom:10px;">
+  <a href="/courses/" style="font-size:13px; font-weight:600; color:var(--text-secondary);">← {{ t.nav_courses }}</a>
+</div>
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ module.code }} · {{ module.area.name }}</div>
+    <h1 class="page-title">{{ module_name }}</h1>
+    <p class="page-subtitle">{{ module_desc|default:"Módulo oficial del plan de capacitación Oracle ERP Omantel." }}</p>
+  </div>
+  {% if module.status == 'published' %}
+    <span class="pill pill-green">{{ t.status_published }}</span>
+  {% else %}
+    <span class="pill pill-orange">{{ t.status_draft }}</span>
+  {% endif %}
+</div>
+
+{% for c in courses %}
+<div class="card table-card" style="margin-bottom:18px;">
+  <div class="table-toolbar">
+    <div>
+      <h3 class="card-title"><span class="code-badge">{{ c.code }}</span> {{ c.name }}</h3>
+      <p class="card-subtitle">Duración: {{ c.hours }} h · Nota mínima aprobación: {{ c.min_score }}%</p>
+    </div>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Sesión</th><th>Fecha</th><th>Hora</th><th>Rol objetivo</th><th>Cupos disponibles</th></tr>
+    </thead>
+    <tbody>
+      {% for s in c.sessions.all %}
+      <tr>
+        <td><strong>{{ s.title }}</strong> (Sesión {{ s.session_number }})</td>
+        <td>{{ s.date|date:"d M Y" }}</td>
+        <td>{{ s.time|time:"H:i" }}</td>
+        <td><span class="pill pill-blue">{{ s.target_role }}</span></td>
+        <td>{{ s.available_spots }} / {{ s.total_capacity }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="color:#64748B;">Sin sesiones programadas aún.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+{% endblock %}

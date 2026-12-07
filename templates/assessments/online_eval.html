@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ t.eval_title }} – {{ course.code }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:10px;">
+  <a href="/portal/" style="font-size:13px; font-weight:600;">← {{ t.nav_portal }}</a>
+</div>
+
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ course.code }} · RF03</div>
+    <h1 class="page-title">{{ t.eval_title }}: {{ course.name }}</h1>
+    <p class="page-subtitle">{{ t.eval_min_score }}</p>
+  </div>
+</div>
+
+{% if certificate %}
+<div class="card" style="padding:22px; margin-bottom:18px; border-color:var(--green-border); background:var(--green-soft);">
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <div>
+      <strong style="color:#166534; font-size:16px;">¡Curso aprobado! Certificado emitido: {{ certificate.certificate_code }}</strong>
+      <div style="color:#166534; font-size:13px;">Nota obtenida: {{ certificate.evaluation.score }}%</div>
+    </div>
+    <a href="/certificates/{{ certificate.id }}/" class="btn btn-green">{{ t.btn_view_cert }}</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="card" style="padding:24px;">
+  <form method="post">
+    {% csrf_token %}
+    {% for q in question_cards %}
+    <div style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border-color);">
+      <div style="font-weight:700; margin-bottom:10px;">{{ forloop.counter }}. {{ q.text }}</div>
+      {% for opt_key, opt_text in q.options %}
+      <label style="display:flex; align-items:center; gap:8px; margin-bottom:6px; cursor:pointer;">
+        <input type="radio" name="q_{{ q.id }}" value="{{ opt_key }}" required>
+        <span><strong>{{ opt_key }})</strong> {{ opt_text }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% empty %}
+      <p style="color:var(--text-muted);">No hay preguntas registradas para este curso.</p>
+    {% endfor %}
+
+    {% if question_cards %}
+    <button type="submit" class="btn btn-primary">{{ t.eval_submit }}</button>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

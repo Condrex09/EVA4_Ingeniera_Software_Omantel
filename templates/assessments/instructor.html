@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ t.inst_title }} – {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ t.inst_eyebrow }}</div>
+    <h1 class="page-title">{{ t.inst_title }}</h1>
+    <p class="page-subtitle">{{ t.inst_subtitle }}</p>
+  </div>
+</div>
+
+<!-- Selector de sesión -->
+<div class="card" style="padding:16px 20px; margin-bottom:18px;">
+  <form method="get" action="/instructor/" style="display:flex; gap:12px; align-items:center;">
+    <label style="font-weight:600; font-size:13px;">Sesión:</label>
+    <select name="session_id" class="form-control" style="flex:1; max-width:560px;" onchange="this.form.submit()">
+      {% for s in sessions %}
+        <option value="{{ s.id }}" {% if selected_session and selected_session.id == s.id %}selected{% endif %}>
+          {{ s.course.code }} · {{ s.title }} ({{ s.date|date:"d M Y" }} {{ s.time|time:"H:i" }})
+        </option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if selected_session %}
+<div class="card table-card">
+  <div class="table-toolbar">
+    <div>
+      <h3 class="card-title">{{ selected_session.course.code }} – {{ selected_session.title }}</h3>
+      <p class="card-subtitle">Nota mínima para emitir certificado: {{ selected_session.course.min_score }}%</p>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Empleado</th>
+        <th>Área</th>
+        <th>Estado</th>
+        <th>Asistencia</th>
+        <th>Nota (0–100%)</th>
+        <th>Observación</th>
+        <th>Acción / Certificado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in participants %}
+      <tr>
+        <form method="post" action="/instructor/assess/{{ p.enrollment.id }}/">
+          {% csrf_token %}
+          <input type="hidden" name="session_id" value="{{ selected_session.id }}">
+          <td>
+            <strong>{{ p.employee_name }}</strong>
+            <div style="font-size:12px; color:var(--text-muted);">{{ p.enrollment.employee.employee_code }}</div>
+          </td>
+          <td>{{ p.area_name }}</td>
+          <td><span class="pill pill-blue">{{ p.enrollment.status }}</span></td>
+          <td>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="present" {% if p.attendance == None or p.attendance.present %}checked{% endif %}>
+              <span>Presente</span>
+            </label>
+          </td>
+          <td>
+            <input type="number" name="score" class="form-control" style="width:90px; height:32px;" min="0" max="100"
+                   value="{% if p.latest_eval %}{{ p.latest_eval.score }}{% else %}85{% endif %}">
+          </td>
+          <td>
+            <input type="text" name="notes" class="form-control" style="height:32px;"
+                   value="{% if p.attendance %}{{ p.attendance.notes }}{% endif %}" placeholder="Notas...">
+          </td>
+          <td>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+              {% if p.certificate %}
+                <a href="/certificates/{{ p.certificate.id }}/" class="btn btn-green btn-sm">Certificado</a>
+              {% endif %}
+            </div>
+          </td>
+        </form>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="color:var(--text-muted);">No hay participantes inscritos en esta sesión.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

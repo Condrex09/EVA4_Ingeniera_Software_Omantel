@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ t.assign_title }} – {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ t.assign_eyebrow }}</div>
+    <h1 class="page-title">{{ t.assign_title }}</h1>
+    <p class="page-subtitle">{{ t.assign_subtitle }}</p>
+  </div>
+  <div class="header-actions">
+    <div style="text-align:end; font-size:12.5px; color:var(--text-muted); margin-inline-end:8px;">
+      <div><strong>{{ t.last_sync_label }}</strong> {% if last_sync %}{{ last_sync.synced_at|date:"d M Y H:i" }}{% else %}--{% endif %}</div>
+      <div>{{ total_erp_employees }} {{ t.synced_employees_label }}</div>
+    </div>
+    <form method="post" action="/assignments/sync/">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span>{{ t.btn_sync_erp }}</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Filtros -->
+<div class="card" style="padding:16px 20px; margin-bottom:16px;">
+  <form method="get" action="/assignments/" style="display:flex; gap:12px; align-items:flex-end;">
+    <div style="flex:1;">
+      <label style="display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">{{ t.filter_area }}</label>
+      <select name="area" class="form-control" style="width:100%;">
+        <option value="">{{ t.all_areas }}</option>
+        {% for a in areas %}
+          <option value="{{ a.code }}" {% if area_filter == a.code %}selected{% endif %}>{{ a.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;">
+      <label style="display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">{{ t.filter_role }}</label>
+      <select name="role" class="form-control" style="width:100%;">
+        <option value="">{{ t.all_roles }}</option>
+        {% for role_key, role_lbl in erp_roles.items %}
+          <option value="{{ role_key }}" {% if role_filter == role_key %}selected{% endif %}>{{ role_lbl.0 }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex:1;">
+      <label style="display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">Buscar</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control" style="width:100%;" placeholder="Nombre o código…">
+    </div>
+    <button type="submit" class="btn btn-outline">Filtrar</button>
+  </form>
+</div>
+
+<!-- Formulario de Asignación Múltiple -->
+<form method="post" action="/assignments/assign/">
+  {% csrf_token %}
+  <div class="card table-card">
+    <div class="table-toolbar" style="background:#F8FAFC;">
+      <div style="display:flex; align-items:center; gap:12px; flex:1;">
+        <label style="font-size:13px; font-weight:600; white-space:nowrap;">{{ t.select_session }}:</label>
+        <select name="session_id" class="form-control" style="max-width:460px; flex:1;" required>
+          {% for s in sessions %}
+            <option value="{{ s.id }}">{{ s.course.code }} · {{ s.title }} ({{ s.date|date:"d M" }}) · Cupos {{ s.available_spots }}/{{ s.total_capacity }} · Rol: {{ s.target_role }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t.btn_assign_selected }}</button>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:42px;"><input type="checkbox" id="selectAllEmployees"></th>
+          <th>Código</th>
+          <th>{{ t.col_employee }}</th>
+          <th>{{ t.col_area }}</th>
+          <th>{{ t.col_erp_role }}</th>
+          <th>{{ t.col_training_status }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in emp_rows %}
+        <tr>
+          <td><input type="checkbox" class="emp-checkbox" name="employee_ids" value="{{ row.employee.id }}"></td>
+          <td><span class="code-badge">{{ row.employee.employee_code }}</span></td>
+          <td>
+            <strong>{{ row.name }}</strong>
+            <div style="font-size:12px; color:var(--text-muted);">{{ row.employee.email }}</div>
+          </td>
+          <td>{{ row.area_name }}</td>
+          <td><span class="pill pill-blue">{{ row.erp_role_label }}</span></td>
+          <td>
+            {% if row.status == 'completed' %}
+              <span class="pill pill-green">{{ t.donut_completed }}</span>
+            {% elif row.status == 'in_progress' %}
+              <span class="pill pill-orange">{{ t.donut_in_progress }}</span>
+            {% else %}
+              <span class="pill pill-gray">{{ t.donut_not_started }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="color:var(--text-muted);">No hay empleados que coincidan con el filtro.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</form>
+{% endblock %}

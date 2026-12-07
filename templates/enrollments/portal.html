@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ t.dir }}">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ t.portal_header_brand }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <!-- Barra superior azul (Figura 4) -->
+  <header class="portal-topbar">
+    <div class="portal-brand">{{ t.portal_header_brand }}</div>
+    <div class="portal-user-bar">
+      <a href="/set-lang/{{ t.lang_toggle_target }}/?next={{ request.get_full_path|urlencode }}"
+         style="background:rgba(255,255,255,0.16); padding:4px 10px; border-radius:6px; font-weight:600; font-size:12.5px;">
+        {{ t.lang_toggle_label }}
+      </a>
+      <span>{{ emp_name }} ({{ area_name }}) · <a href="/logout/" style="font-weight:600;">{{ t.logout }}</a></span>
+    </div>
+  </header>
+
+  <main class="portal-container">
+    <!-- Columna principal: Sesiones disponibles -->
+    <div>
+      <h1 class="page-title" style="font-size:24px;">{{ t.portal_title }}</h1>
+      <p class="page-subtitle" style="margin-bottom:18px;">{{ t.portal_subtitle }}</p>
+
+      {% if messages %}
+      <div class="flash-stack">
+        {% for message in messages %}
+          <div class="flash-msg flash-{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% elif message.tags == 'info' %}info{% else %}success{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="get" action="/portal/" style="display:flex; gap:10px; margin-bottom:18px;">
+        <input type="text" name="q" value="{{ q }}" class="form-control" style="flex:1;" placeholder="{{ t.portal_search_placeholder }}">
+        <button type="submit" class="btn btn-primary">{{ t.portal_search_btn }}</button>
+      </form>
+
+      {% for item in session_cards %}
+      <div class="card portal-session-card">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+            <span class="code-badge">{{ item.course.code }}</span>
+            <strong style="font-size:15px;">{{ item.title }}</strong>
+          </div>
+          <div style="font-size:13px; color:var(--text-secondary);">
+            {{ item.session.date|date:"d M" }}, {{ item.session.time|time:"H:i" }}
+            &nbsp;·&nbsp;
+            <strong>{{ t.portal_spots }}</strong> {{ item.available_spots }} {{ t.portal_spots_of }} {{ item.total_capacity }}
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          {% if item.my_enrollment %}
+            {% if item.my_enrollment.status == 'completed' %}
+              <span class="pill pill-green">{{ t.btn_completed_badge }}</span>
+              {% if item.certificate %}
+                <a href="/certificates/{{ item.certificate.id }}/" class="btn btn-outline btn-sm">{{ t.btn_view_cert }}</a>
+              {% endif %}
+            {% elif item.my_enrollment.status == 'waitlist' %}
+              <span class="pill pill-orange">{{ t.btn_waitlisted_badge }} (#{{ item.my_enrollment.waitlist_position }})</span>
+              <form method="post" action="/portal/cancel/{{ item.my_enrollment.id }}/">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm">Salir</button>
+              </form>
+            {% else %}
+              <span class="pill pill-green">{{ t.btn_enrolled_badge }}</span>
+              <a href="/portal/evaluate/{{ item.my_enrollment.id }}/" class="btn btn-primary btn-sm">{{ t.btn_take_eval }}</a>
+              <form method="post" action="/portal/cancel/{{ item.my_enrollment.id }}/">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm">Cancelar</button>
+              </form>
+            {% endif %}
+          {% else %}
+            <form method="post" action="/portal/enroll/{{ item.session.id }}/">
+              {% csrf_token %}
+              {% if item.available_spots > 0 %}
+                <button type="submit" class="btn btn-green">{{ t.btn_enroll }}</button>
+              {% else %}
+                <button type="submit" class="btn btn-orange">{{ t.btn_waitlist }}</button>
+              {% endif %}
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="card" style="padding:24px; color:var(--text-muted);">
+        No hay sesiones disponibles para tu búsqueda.
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Panel lateral: Mi avance -->
+    <aside class="card" style="padding:22px;">
+      <h2 class="card-title" style="margin-bottom:14px;">{{ t.portal_my_progress }}</h2>
+
+      <div style="margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:6px;">
+          <span>{{ t.portal_erp_training }}</span>
+          <span>{{ personal_pct }}%</span>
+        </div>
+        <div class="progress-track" style="height:10px;">
+          <div class="progress-fill fill-blue" style="width:{{ personal_pct }}%;"></div>
+        </div>
+      </div>
+
+      {% if confirmed_enrollment %}
+      <div style="background:var(--green-soft); border:1px solid var(--green-border); color:#166534; padding:11px 13px; border-radius:8px; font-size:13px; font-weight:600; margin-bottom:12px;">
+        {{ t.portal_confirmed_msg }}
+      </div>
+      {% endif %}
+
+      {% for alert in emp_alerts %}
+      <div style="background:var(--orange-soft); border:1px solid var(--orange-border); color:#9A3412; padding:11px 13px; border-radius:8px; font-size:13px; margin-bottom:10px;">
+        <strong>{{ t.portal_alert_prefix }}</strong>
+        {% if lang == 'ar' and alert.message_ar %}{{ alert.message_ar }}{% else %}{{ alert.message }}{% endif %}
+      </div>
+      {% endfor %}
+
+      {% if current_employee.app_role == 'admin' %}
+      <div style="border-top:1px solid var(--border-color); padding-top:12px; margin-top:12px;">
+        <a href="/" class="btn btn-outline btn-sm" style="width:100%;">{{ t.back_to_dashboard }}</a>
+      </div>
+      {% endif %}
+    </aside>
+  </main>
+
+  <button type="button" class="floating-help-btn" onclick="toggleModal('helpModal', true)" title="{{ t.help_modal_title }}">?</button>
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">{{ t.help_modal_title }}</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleModal('helpModal', false)">{{ t.close }}</button>
+      </div>
+      <p style="color:#475569; margin:0;">{{ t.help_modal_body }}</p>
+    </div>
+  </div>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

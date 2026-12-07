@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">BÚSQUEDA GLOBAL</div>
+    <h1 class="page-title">Resultados para "{{ q }}"</h1>
+  </div>
+  <a href="/" class="btn btn-outline">{{ t.back_to_dashboard }}</a>
+</div>
+
+<div class="kpi-grid-3" style="grid-template-columns: 1fr 1fr;">
+  <div class="card" style="padding:20px;">
+    <h3 class="card-title" style="margin-bottom:12px;">Módulos y Cursos</h3>
+    {% for m in modules %}
+      <div style="padding:8px 0; border-bottom:1px solid #E5E9F2;">
+        <span class="code-badge">{{ m.code }}</span>
+        <strong style="margin-inline-start:8px;">{{ m.name }}</strong>
+        <a href="/courses/modules/{{ m.id }}/preview/" style="float:inline-end; font-size:12.5px;">{{ t.action_preview }}</a>
+      </div>
+    {% endfor %}
+    {% for c in courses %}
+      <div style="padding:8px 0; border-bottom:1px solid #E5E9F2;">
+        <span class="code-badge">{{ c.code }}</span>
+        <span style="margin-inline-start:8px;">{{ c.name }}</span>
+      </div>
+    {% endfor %}
+    {% if not modules and not courses %}
+      <p style="color:#64748B; margin:0;">No se encontraron cursos o módulos.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="padding:20px;">
+    <h3 class="card-title" style="margin-bottom:12px;">Empleados</h3>
+    {% for e in employees %}
+      <div style="padding:8px 0; border-bottom:1px solid #E5E9F2; display:flex; justify-content:space-between;">
+        <span><strong>{{ e.full_name }}</strong> ({{ e.employee_code }})</span>
+        <span class="pill pill-blue">{{ e.area.name }}</span>
+      </div>
+    {% empty %}
+      <p style="color:#64748B; margin:0;">No se encontraron empleados.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

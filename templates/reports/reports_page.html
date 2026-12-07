@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}{{ t.reports_title }} – {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ t.reports_eyebrow }}</div>
+    <h1 class="page-title">{{ t.reports_title }}</h1>
+    <p class="page-subtitle">{{ t.reports_subtitle }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="/export/csv/" class="btn btn-outline">{{ t.btn_export_csv }}</a>
+    <form method="post" action="/reports/alerts/generate/">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-orange">{{ t.btn_generate_alerts }}</button>
+    </form>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div style="display:flex; gap:8px; margin-bottom:18px;">
+  <a href="/reports/?tab=area" class="btn {% if tab == 'area' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">{{ t.tab_by_area }}</a>
+  <a href="/reports/?tab=module" class="btn {% if tab == 'module' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">{{ t.tab_by_module }}</a>
+  <a href="/reports/?tab=employee" class="btn {% if tab == 'employee' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">{{ t.tab_by_employee }}</a>
+</div>
+
+{% if tab == 'area' %}
+<div class="card table-card" style="margin-bottom:20px;">
+  <table class="data-table">
+    <thead>
+      <tr><th>{{ t.col_business_area }}</th><th>{{ t.col_employees }}</th><th>{{ t.col_ready }}</th><th>{{ t.col_overall_progress }}</th><th>{{ t.col_status }}</th></tr>
+    </thead>
+    <tbody>
+      {% for r in area_rows %}
+      <tr>
+        <td><strong>{{ r.name }}</strong></td>
+        <td>{{ r.employees_count }}</td>
+        <td>{{ r.ready_count }}</td>
+        <td>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill fill-{{ r.bar_color }}" style="width:{{ r.progress_pct }}%;"></div></div>
+            <strong>{{ r.progress_pct }}%</strong>
+          </div>
+        </td>
+        <td>
+          {% if r.status_key == 'on_target' %}<span class="pill pill-green">{{ t.status_on_target }}</span>
+          {% elif r.status_key == 'attention' %}<span class="pill pill-orange">{{ t.status_attention }}</span>
+          {% else %}<span class="pill pill-red">{{ t.status_at_risk }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif tab == 'module' %}
+<div class="card table-card" style="margin-bottom:20px;">
+  <table class="data-table">
+    <thead>
+      <tr><th>{{ t.col_code }}</th><th>{{ t.col_module }}</th><th>{{ t.col_area }}</th><th>{{ t.col_sessions }}</th><th>{{ t.col_ready }} / Total</th><th>{{ t.col_overall_progress }}</th></tr>
+    </thead>
+    <tbody>
+      {% for m in module_rows %}
+      <tr>
+        <td><span class="code-badge">{{ m.code }}</span></td>
+        <td><strong>{{ m.name }}</strong></td>
+        <td>{{ m.area_name }}</td>
+        <td>{{ m.sessions_count }}</td>
+        <td>{{ m.ready }} / {{ m.total }}</td>
+        <td><strong>{{ m.pct }}%</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card table-card" style="margin-bottom:20px;">
+  <div class="table-toolbar">
+    <h3 class="card-title">{{ t.tab_by_employee }}</h3>
+    <form method="get" action="/reports/" style="display:flex; gap:8px;">
+      <input type="hidden" name="tab" value="employee">
+      <select name="area" class="form-control" style="height:34px;" onchange="this.form.submit()">
+        <option value="">{{ t.all_areas }}</option>
+        {% for a in areas %}
+          <option value="{{ a.code }}" {% if area_filter == a.code %}selected{% endif %}>{{ a.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Código</th><th>{{ t.col_employee }}</th><th>{{ t.col_area }}</th><th>{{ t.col_erp_role }}</th><th>{{ t.col_training_status }}</th></tr>
+    </thead>
+    <tbody>
+      {% for row in employee_rows %}
+      <tr>
+        <td><span class="code-badge">{{ row.employee.employee_code }}</span></td>
+        <td><strong>{{ row.name }}</strong></td>
+        <td>{{ row.area_name }}</td>
+        <td>{{ row.erp_role }}</td>
+        <td>
+          {% if row.status == 'completed' %}<span class="pill pill-green">{{ t.donut_completed }}</span>
+          {% elif row.status == 'in_progress' %}<span class="pill pill-orange">{{ t.donut_in_progress }}</span>
+          {% else %}<span class="pill pill-gray">{{ t.donut_not_started }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Alertas de refuerzo RF04 y Auditoría -->
+<div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
+  <div class="card table-card">
+    <div class="table-toolbar">
+      <h3 class="card-title">{{ t.alerts_section_title }}</h3>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr><th>Tipo</th><th>Detalle</th><th>Estado</th><th>Acción</th></tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td><span class="pill pill-orange">{{ a.get_alert_type_display }}</span></td>
+          <td>
+            <strong>{% if a.employee %}{{ a.employee.full_name }}{% elif a.area %}{{ a.area.name }}{% endif %}</strong>
+            <div style="font-size:12px; color:var(--text-muted);">{% if lang == 'ar' and a.message_ar %}{{ a.message_ar }}{% else %}{{ a.message }}{% endif %}</div>
+          </td>
+          <td>{% if a.is_resolved %}<span class="pill pill-green">Resuelta</span>{% else %}<span class="pill pill-red">Activa</span>{% endif %}</td>
+          <td>
+            {% if not a.is_resolved %}
+            <form method="post" action="/reports/alerts/{{ a.id }}/resolve/">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-sm">Resolver</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="color:var(--text-muted);">Sin alertas registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-toolbar">
+      <h3 class="card-title">Registro de Auditoría (Últimos eventos)</h3>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr><th>Actor</th><th>Acción</th><th>Resultado</th><th>Detalle</th></tr>
+      </thead>
+      <tbody>
+        {% for log in audit_logs %}
+        <tr>
+          <td><strong>{{ log.actor_name }}</strong></td>
+          <td><span class="code-badge">{{ log.action }}</span></td>
+          <td>
+            {% if log.result == 'SUCCESS' %}<span class="pill pill-green">SUCCESS</span>
+            {% elif log.result == 'WAITLIST' %}<span class="pill pill-orange">WAITLIST</span>
+            {% else %}<span class="pill pill-red">{{ log.result }}</span>{% endif %}
+          </td>
+          <td style="font-size:12px; color:var(--text-secondary);">{{ log.detail|truncatechars:90 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

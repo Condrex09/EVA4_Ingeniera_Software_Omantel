@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ t.erp_title }} – {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ t.erp_eyebrow }}</div>
+    <h1 class="page-title">{{ t.erp_title }}</h1>
+    <p class="page-subtitle">{{ t.erp_subtitle }}</p>
+  </div>
+  <form method="post" action="/erp-config/">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="sync_now">
+    <button type="submit" class="btn btn-primary">{{ t.btn_sync_erp }}</button>
+  </form>
+</div>
+
+<div class="charts-grid" style="grid-template-columns: 1fr 1fr; margin-bottom:20px;">
+  <!-- Estado conexión -->
+  <div class="card" style="padding:22px;">
+    <h3 class="card-title" style="margin-bottom:12px;">{{ t.erp_connection_status }}</h3>
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+      <span class="pill pill-green">● {{ t.erp_connected }}</span>
+      <span class="code-badge">Oracle ERP R12 / Fusion Sim</span>
+    </div>
+    <div style="font-size:13px; color:var(--text-secondary); line-height:1.8;">
+      <div><strong>Endpoint:</strong> <span class="code-badge">{{ config.erp_endpoint }}</span></div>
+      <div><strong>Última sincronización:</strong> {% if config.last_sync_at %}{{ config.last_sync_at|date:"d M Y H:i" }}{% else %}Inicial{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- Umbrales -->
+  <div class="card" style="padding:22px;">
+    <h3 class="card-title" style="margin-bottom:12px;">{{ t.erp_thresholds_title }}</h3>
+    <form method="post" action="/erp-config/">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_config">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Fecha puesta en marcha</label>
+          <input type="date" name="go_live_date" class="form-control" value="{{ config.go_live_date|date:'Y-m-d' }}">
+        </div>
+        <div class="form-group">
+          <label>Umbral "En objetivo" (%)</label>
+          <input type="number" name="threshold_on_target" class="form-control" min="50" max="100" value="{{ config.threshold_on_target }}">
+        </div>
+        <div class="form-group">
+          <label>Umbral "Requiere atención" (%)</label>
+          <input type="number" name="threshold_attention" class="form-control" min="10" max="99" value="{{ config.threshold_attention }}">
+        </div>
+        <div class="form-group">
+          <label>Días sin uso para Alerta (RF04)</label>
+          <input type="number" name="inactivity_alert_days" class="form-control" min="1" max="365" value="{{ config.inactivity_alert_days }}">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">{{ t.btn_save_config }}</button>
+    </form>
+  </div>
+</div>
+
+<!-- Mapeo Rol ERP <-> Módulos e Historial -->
+<div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
+  <div class="card table-card">
+    <div class="table-toolbar"><h3 class="card-title">{{ t.erp_role_mapping }}</h3></div>
+    <table class="data-table">
+      <thead><tr><th>Rol ERP</th><th>Descripción</th><th>Módulo asignado</th></tr></thead>
+      <tbody>
+        {% for rm in role_mappings %}
+        <tr>
+          <td><span class="code-badge">{{ rm.erp_role }}</span></td>
+          <td>{{ rm.erp_role_label }}</td>
+          <td><strong>{{ rm.module.code }}</strong> – {{ rm.module.name }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-toolbar"><h3 class="card-title">{{ t.erp_sync_history }}</h3></div>
+    <table class="data-table">
+      <thead><tr><th>Fecha</th><th>Empleados</th><th>Detalle</th></tr></thead>
+      <tbody>
+        {% for log in sync_logs %}
+        <tr>
+          <td>{{ log.synced_at|date:"d M Y H:i" }}</td>
+          <td><strong>{{ log.employees_synced }}</strong></td>
+          <td style="font-size:12.5px; color:var(--text-secondary);">{{ log.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

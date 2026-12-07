@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ t.btn_compliance_report }} – {{ t.app_name }}{% endblock %}
+{% block content %}
+<div class="page-header no-print">
+  <div>
+    <a href="/" style="font-size:13px; font-weight:600;">{{ t.back_to_dashboard }}</a>
+    <h1 class="page-title" style="margin-top:8px;">Reporte Oficial de Cumplimiento Oracle ERP – Omantel</h1>
+    <p class="page-subtitle">Puesta en marcha: {{ config.go_live_date|date:"d M Y" }} · Avance general: {{ readiness_pct|floatformat:1 }}%</p>
+  </div>
+  <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Guardar PDF</button>
+</div>
+
+<div class="card" style="padding:28px; margin-bottom:20px;">
+  <div style="display:flex; justify-content:space-between; border-bottom:2px solid #0B5ED7; padding-bottom:14px; margin-bottom:18px;">
+    <div>
+      <strong style="font-size:20px; color:#0B2545;">omantel · Oracle ERP Training Compliance</strong>
+      <div style="color:#64748B; font-size:13px;">Resumen ejecutivo para Dirección y Gerencia de Proyecto ERP</div>
+    </div>
+    <div style="text-align:end; font-size:13px;">
+      <div><strong>Preparación general:</strong> {{ readiness_pct|floatformat:1 }}%</div>
+      <div><strong>Listos:</strong> {{ ready_employees }} / {{ total_employees }}</div>
+    </div>
+  </div>
+
+  <h3 style="margin:0 0 10px;">1. Cumplimiento por Área de Negocio</h3>
+  <table class="data-table" style="margin-bottom:20px;">
+    <thead>
+      <tr>
+        <th>{{ t.col_business_area }}</th><th>{{ t.col_employees }}</th><th>{{ t.col_ready }}</th><th>{{ t.col_overall_progress }}</th><th>{{ t.col_status }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in area_rows %}
+      <tr>
+        <td><strong>{{ r.name }}</strong></td>
+        <td>{{ r.employees_count }}</td>
+        <td>{{ r.ready_count }}</td>
+        <td>{{ r.progress_pct }}%</td>
+        <td>{{ r.status_key }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3 style="margin:0 0 10px;">2. Cumplimiento por Módulo ERP</h3>
+  <table class="data-table">
+    <thead>
+      <tr><th>{{ t.col_code }}</th><th>{{ t.col_module }}</th><th>{{ t.col_area }}</th><th>{{ t.col_ready }} / Total</th><th>{{ t.col_overall_progress }}</th></tr>
+    </thead>
+    <tbody>
+      {% for m in module_rows %}
+      <tr>
+        <td><span class="code-badge">{{ m.code }}</span></td>
+        <td>{{ m.name }}</td>
+        <td>{{ m.area_name }}</td>
+        <td>{{ m.ready }} / {{ m.total }}</td>
+        <td>{{ m.pct }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

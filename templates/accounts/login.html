@@ -1,0 +1,89 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ t.dir }}">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ t.login_title }} – {{ t.app_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:#F5F7FA; }
+    .login-wrap { width: 960px; display:grid; grid-template-columns: 1.05fr 1fr; gap:28px; align-items:stretch; }
+    .login-card { padding: 34px; }
+    .demo-box { padding: 28px; background: #0B2545; color: #FFFFFF; border-radius: 12px; display:flex; flex-direction:column; justify-content:space-between; }
+    .demo-user-btn { width:100%; text-align:start; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); border-radius:8px; padding:10px 12px; color:#FFFFFF; cursor:pointer; font-family:inherit; margin-bottom:8px; transition:background 0.15s; }
+    .demo-user-btn:hover { background:rgba(255,255,255,0.16); }
+  </style>
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="card login-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+        <div class="brand-row" style="padding:0;">
+          <span class="brand-icon"><span></span><span></span><span></span></span>
+          <span class="brand-wordmark">omantel</span>
+        </div>
+        <a href="/set-lang/{{ t.lang_toggle_target }}/?next=/login/" class="lang-btn">{{ t.lang_toggle_label }}</a>
+      </div>
+
+      <div class="eyebrow">ORACLE ERP · SSO (RNF02)</div>
+      <h1 class="page-title" style="font-size:24px;">{{ t.login_title }}</h1>
+      <p class="page-subtitle" style="margin-bottom:20px;">{{ t.login_subtitle }}</p>
+
+      {% if error_msg %}
+        <div class="flash-msg flash-error" style="margin-bottom:16px;">{{ error_msg }}</div>
+      {% endif %}
+
+      <form method="post" action="/login/" id="loginForm">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="usernameInput">{{ t.username }}</label>
+          <input type="text" id="usernameInput" name="username" class="form-control" required placeholder="marta.rodriguez">
+        </div>
+        <div class="form-group" style="margin-bottom:18px;">
+          <label for="passwordInput">{{ t.password }}</label>
+          <input type="password" id="passwordInput" name="password" class="form-control" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; height:42px;">{{ t.login_btn }}</button>
+      </form>
+    </div>
+
+    <div class="demo-box">
+      <div>
+        <div class="eyebrow" style="color:#93C5FD;">OMANTEL ORACLE ERP</div>
+        <h2 style="margin:0 0 8px; font-size:20px;">{{ t.demo_accounts_title }}</h2>
+        <p style="margin:0 0 18px; font-size:13px; color:#CBD5E1;">Haz clic en un actor para autocompletar credenciales (token SSO válido por 8 h):</p>
+
+        <button type="button" class="demo-user-btn" onclick="fillLogin('marta.rodriguez','omantel123')">
+          <div style="font-weight:700; font-size:13.5px;">Marta Rodríguez · Administradora de capacitación</div>
+          <div style="font-size:12px; color:#93C5FD;">Usuario: marta.rodriguez / Clave: omantel123</div>
+        </button>
+        <button type="button" class="demo-user-btn" onclick="fillLogin('ana.finanzas','omantel123')">
+          <div style="font-weight:700; font-size:13.5px;">Ana Al-Lawati (Finanzas) · Empleado</div>
+          <div style="font-size:12px; color:#93C5FD;">Usuario: ana.finanzas / Clave: omantel123</div>
+        </button>
+        <button type="button" class="demo-user-btn" onclick="fillLogin('khalid.instructor','omantel123')">
+          <div style="font-weight:700; font-size:13.5px;">Khalid Al-Siyabi · Instructor / Usuario experto</div>
+          <div style="font-size:12px; color:#93C5FD;">Usuario: khalid.instructor / Clave: omantel123</div>
+        </button>
+        <button type="button" class="demo-user-btn" onclick="fillLogin('salim.gerente','omantel123')">
+          <div style="font-weight:700; font-size:13.5px;">Salim Al-Maskari · Gerente de Proyecto ERP</div>
+          <div style="font-size:12px; color:#93C5FD;">Usuario: salim.gerente / Clave: omantel123</div>
+        </button>
+      </div>
+
+      <div style="font-size:12px; color:#94A3B8; border-top:1px solid rgba(255,255,255,0.12); padding-top:12px;">
+        Evaluación 4 · Ingeniería de Software (INACAP) · Caso Omantel Oracle ERP
+      </div>
+    </div>
+  </div>
+  <script>
+    function fillLogin(u, p) {
+      document.getElementById('usernameInput').value = u;
+      document.getElementById('passwordInput').value = p;
+    }
+  </script>
+</body>
+</html>

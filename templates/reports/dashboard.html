@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}{{ t.dash_title }} – {{ t.app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ t.dash_eyebrow }}</div>
+    <h1 class="page-title">{{ t.dash_title }}</h1>
+    <p class="page-subtitle">{{ t.dash_subtitle }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="/export/csv/" class="btn btn-outline">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>{{ t.btn_export_csv }}</span>
+    </a>
+    <a href="/compliance-report/" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>{{ t.btn_compliance_report }}</span>
+    </a>
+  </div>
+</div>
+
+<!-- 4 Tarjetas KPI (calculadas desde la BD) -->
+<div class="kpi-grid-4">
+  <div class="card kpi-card">
+    <div class="kpi-label">
+      <span>{{ t.kpi_overall_readiness }}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B5ED7" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+    </div>
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ readiness_pct|floatformat:1 }}%</span>
+      <span class="pill pill-green">{{ monthly_delta_display }} {{ t.kpi_this_month }}</span>
+    </div>
+    <div class="kpi-foot">{{ ready_employees }} / {{ total_employees }} {{ t.kpi_employees_word }}</div>
+  </div>
+
+  <div class="card kpi-card">
+    <div class="kpi-label">
+      <span>{{ t.kpi_ready_employees }}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+    </div>
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ ready_employees }}</span>
+    </div>
+    <div class="kpi-foot">{{ t.kpi_of_total }} {{ total_employees }} {{ t.kpi_employees_word }}</div>
+  </div>
+
+  <div class="card kpi-card">
+    <div class="kpi-label">
+      <span>{{ t.kpi_pending_employees }}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EA580C" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ pending_employees }}</span>
+    </div>
+    <div class="kpi-foot">{{ pending_pct|floatformat:1 }}% {{ t.kpi_of_workforce }}</div>
+  </div>
+
+  <div class="card kpi-card">
+    <div class="kpi-label">
+      <span>{{ t.kpi_areas_at_risk }}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <div class="kpi-value-row">
+      <span class="kpi-value">{{ areas_at_risk_count }}</span>
+      {% if areas_at_risk_count > 0 %}<span class="pill pill-red">{{ areas_at_risk_names }}</span>{% endif %}
+    </div>
+    <div class="kpi-foot">&lt; {{ config.threshold_attention }}% {{ t.col_overall_progress|lower }}</div>
+  </div>
+</div>
+
+<!-- Gráficos: Línea + Dona -->
+<div class="charts-grid">
+  <div class="card chart-card">
+    <div class="chart-head">
+      <div>
+        <h3 class="card-title">{{ t.chart_line_title }}</h3>
+        <p class="card-subtitle">{{ t.chart_line_subtitle }}</p>
+      </div>
+      <span class="pill pill-gray">{{ t.chart_line_range }}</span>
+    </div>
+    <div id="lineChartSvgWrap"></div>
+    {{ chart_labels|json_script:"chartLabelsData" }}
+    {{ chart_values|json_script:"chartValuesData" }}
+  </div>
+
+  <div class="card chart-card">
+    <div class="chart-head">
+      <div>
+        <h3 class="card-title">{{ t.chart_donut_title }}</h3>
+        <p class="card-subtitle">{{ t.chart_donut_subtitle }}</p>
+      </div>
+    </div>
+
+    <div class="donut-wrap">
+      <svg id="donutSvg" width="168" height="168" viewBox="0 0 168 168"
+           data-completed="{{ ready_employees }}"
+           data-progress="{{ in_progress_employees }}"
+           data-not-started="{{ not_started_employees }}"
+           data-total="{{ total_employees }}">
+        <circle cx="84" cy="84" r="64" fill="none" stroke="#E2E8F0" stroke-width="18"></circle>
+        <circle id="arcCompleted" cx="84" cy="84" r="64" fill="none" stroke="#0B5ED7" stroke-width="18" transform="rotate(-90 84 84)"></circle>
+        <circle id="arcProgress" cx="84" cy="84" r="64" fill="none" stroke="#EA580C" stroke-width="18" transform="rotate(-90 84 84)"></circle>
+        <circle id="arcNotStarted" cx="84" cy="84" r="64" fill="none" stroke="#CBD5E1" stroke-width="18" transform="rotate(-90 84 84)"></circle>
+        <text x="84" y="80" text-anchor="middle" font-size="24" font-weight="700" fill="#0F172A">{{ total_employees }}</text>
+        <text x="84" y="100" text-anchor="middle" font-size="12" fill="#64748B">{{ t.donut_total }}</text>
+      </svg>
+
+      <div class="donut-legend">
+        <div class="legend-item">
+          <div class="legend-left"><span class="legend-dot" style="background:#0B5ED7;"></span><span>{{ t.donut_completed }}</span></div>
+          <strong>{{ ready_employees }}</strong>
+        </div>
+        <div class="legend-item">
+          <div class="legend-left"><span class="legend-dot" style="background:#EA580C;"></span><span>{{ t.donut_in_progress }}</span></div>
+          <strong>{{ in_progress_employees }}</strong>
+        </div>
+        <div class="legend-item">
+          <div class="legend-left"><span class="legend-dot" style="background:#CBD5E1;"></span><span>{{ t.donut_not_started }}</span></div>
+          <strong>{{ not_started_employees }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla Control de capacitación por área -->
+<div class="card table-card">
+  <div class="table-toolbar">
+    <div>
+      <h3 class="card-title">{{ t.table_area_title }}</h3>
+      <p class="card-subtitle">{{ t.table_area_subtitle }}</p>
+    </div>
+    <div class="table-search">
+      <svg class="topbar-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" data-filter-table="areasTable" value="{{ area_q }}" placeholder="{{ t.search_area_placeholder }}">
+    </div>
+  </div>
+
+  <table class="data-table" id="areasTable">
+    <thead>
+      <tr>
+        <th>{{ t.col_business_area }}</th>
+        <th>{{ t.col_employees }}</th>
+        <th>{{ t.col_ready }}</th>
+        <th>{{ t.col_overall_progress }}</th>
+        <th>{{ t.col_deadline }}</th>
+        <th>{{ t.col_status }}</th>
+        <th>{{ t.col_action }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in area_rows %}
+      <tr>
+        <td><strong>{{ row.name }}</strong></td>
+        <td>{{ row.employees_count }}</td>
+        <td>{{ row.ready_count }}</td>
+        <td>
+          <div class="progress-wrap">
+            <div class="progress-track">
+              <div class="progress-fill fill-{{ row.bar_color }}" style="width:{{ row.progress_pct }}%;"></div>
+            </div>
+            <strong style="min-width:38px;">{{ row.progress_pct }}%</strong>
+          </div>
+        </td>
+        <td>{{ row.deadline|date:"d M Y" }}</td>
+        <td>
+          {% if row.status_key == 'on_target' %}
+            <span class="pill pill-green">{{ t.status_on_target }}</span>
+          {% elif row.status_key == 'attention' %}
+            <span class="pill pill-orange">{{ t.status_attention }}</span>
+          {% else %}
+            <span class="pill pill-red">{{ t.status_at_risk }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openAreaDetail({{ row.id }})">{{ t.action_view_detail }}</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal-backdrop" id="areaDetailModal">
+  <div class="modal-box" style="width:720px;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="areaDetailTitle">Detalle del Área</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleModal('areaDetailModal', false)">{{ t.close }}</button>
+    </div>
+    <div id="areaDetailBody"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const donut = document.getElementById('donutSvg');
+    if (donut) {
+      const completed = Number(donut.dataset.completed || 0);
+      const progress = Number(donut.dataset.progress || 0);
+      const notStarted = Number(donut.dataset.notStarted || 0);
+      const total = Math.max(1, Number(donut.dataset.total || 1));
+      const circ = 2 * Math.PI * 64;
+
+      const cLen = (completed / total) * circ;
+      const pLen = (progress / total) * circ;
+      const nLen = (notStarted / total) * circ;
+
+      const arcC = document.getElementById('arcCompleted');
+      const arcP = document.getElementById('arcProgress');
+      const arcN = document.getElementById('arcNotStarted');
+
+      arcC.setAttribute('stroke-dasharray', `${cLen} ${circ}`);
+      arcC.setAttribute('stroke-dashoffset', '0');
+
+      arcP.setAttribute('stroke-dasharray', `${pLen} ${circ}`);
+      arcP.setAttribute('stroke-dashoffset', `${-cLen}`);
+
+      arcN.setAttribute('stroke-dasharray', `${nLen} ${circ}`);
+      arcN.setAttribute('stroke-dashoffset', `${-(cLen + pLen)}`);
+    }
+  });
+</script>
+{% endblock %}

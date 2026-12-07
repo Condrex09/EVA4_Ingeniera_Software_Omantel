@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ t.dir }}">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ t.cert_title }} – {{ cert.certificate_code }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>
+    body { background:#E2E8F0; padding:36px; display:flex; flex-direction:column; align-items:center; }
+    .cert-sheet {
+      width: 920px; background:#FFFFFF; border:8px solid #0B5ED7; padding:52px 60px;
+      box-shadow: 0 20px 50px rgba(15,23,42,0.12); position:relative; text-align:center;
+    }
+    .cert-inner { border:2px solid #CBD5E1; padding:38px; }
+    @media print {
+      body { background:#FFFFFF; padding:0; }
+      .no-print { display:none !important; }
+      .cert-sheet { box-shadow:none; width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="width:920px; display:flex; justify-content:space-between; margin-bottom:16px;">
+    <a href="javascript:history.back()" class="btn btn-outline">← Volver</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">{{ t.cert_print }}</button>
+  </div>
+
+  <div class="cert-sheet">
+    <div class="cert-inner">
+      <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:18px;">
+        <span class="brand-icon"><span></span><span></span><span></span></span>
+        <span class="brand-wordmark">omantel</span>
+      </div>
+
+      <div class="eyebrow" style="font-size:12px;">ORACLE ERP TRAINING PROGRAM</div>
+      <h1 style="font-size:30px; margin:8px 0 18px; color:#0B2545;">{{ t.cert_title }}</h1>
+
+      <p style="font-size:15px; color:#475569; margin:0 0 8px;">Se otorga el presente certificado a:</p>
+      <div style="font-size:28px; font-weight:800; color:#0B5ED7; margin-bottom:10px;">{{ employee_name }}</div>
+      <div style="font-size:14px; color:#64748B; margin-bottom:22px;">{{ employee.employee_code }} · {{ area_name }} · {{ employee.get_erp_role_label }}</div>
+
+      <p style="font-size:15px; color:#334155; max-width:640px; margin:0 auto 24px;">
+        Por haber completado y aprobado satisfactoriamente el curso
+        <strong>{{ course.code }} – {{ course_name }}</strong>
+        con una calificación de <strong>{{ score }}%</strong>.
+      </p>
+
+      <div style="display:flex; justify-content:space-between; margin-top:42px; padding-top:18px; border-top:1px solid #E5E9F2; font-size:13px; color:#475569;">
+        <div><strong>Código:</strong> <span class="code-badge">{{ cert.certificate_code }}</span></div>
+        <div><strong>Fecha de emisión:</strong> {{ cert.issued_at|date:"d M Y" }}</div>
+        <div><strong>Dirección de Capacitación ERP · Omantel</strong></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
