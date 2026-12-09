@@ -1,4 +1,7 @@
+from django.shortcuts import redirect
+
 from accounts.auth import extract_raw_token, validate_session_token
+from accounts.permissions import get_home_url_for_employee
 
 
 class TokenSessionMiddleware:
@@ -30,3 +33,17 @@ class TokenSessionMiddleware:
             request.employee = getattr(request.user, 'employee', None)
 
         return self.get_response(request)
+
+
+class Redirect404Middleware:
+    """Evita mostrar errores 404 en navegación web redirigiendo al inicio."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if response.status_code == 404 and not request.path.startswith('/static/'):
+            return redirect(get_home_url_for_employee(getattr(request, 'employee', None)))
+        return response
+

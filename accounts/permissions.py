@@ -5,6 +5,20 @@ from django.http import HttpResponseForbidden
 from accounts.auth import extract_raw_token, validate_session_token
 
 
+ROLE_HOME_URLS = {
+    'employee': '/portal/',
+    'instructor': '/instructor/',
+    'manager': '/reports/',
+}
+
+
+def get_home_url_for_employee(employee):
+    """Retorna la URL inicial correspondiente al rol del empleado."""
+    if employee is None:
+        return '/'
+    return ROLE_HOME_URLS.get(employee.app_role, '/')
+
+
 def require_roles(*allowed_roles):
     """
     Valida sesión/token SSO y restringe el acceso según el rol del actor.
@@ -28,12 +42,9 @@ def require_roles(*allowed_roles):
 
             # SECURITY-HOOK: Verificar autorización granular por recurso y registrar accesos denegados en AuditLog (OWASP A01).
             if allowed_roles and employee.app_role not in allowed_roles:
-                if employee.app_role == 'employee':
-                    return redirect('/portal/')
-                if employee.app_role == 'instructor':
-                    return redirect('/instructor/')
-                if employee.app_role == 'manager':
-                    return redirect('/reports/')
+                home_url = get_home_url_for_employee(employee)
+                if home_url != '/':
+                    return redirect(home_url)
                 return HttpResponseForbidden('Acceso no autorizado para tu rol.')
 
             return view_func(request, *args, **kwargs)

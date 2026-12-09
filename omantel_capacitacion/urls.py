@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, re_path
 
 from accounts import api as accounts_api, views as accounts_views
 from assessments import api as assessments_api, views as assessments_views
@@ -65,4 +65,7 @@ urlpatterns = [
     path('api/erp/sync/', erp_api.ERPSyncAPIView.as_view(), name='api_erp_sync'),
     path('api/assessments/record/', assessments_api.RecordAssessmentAPIView.as_view(), name='api_record_assessment'),
     path('api/reports/alerts/generate/', reports_api.GenerateAlertsAPIView.as_view(), name='api_generate_alerts'),
+
+    # Catch-all para evitar error 404: redirige cualquier ruta desconocida al inicio
+    re_path(r'^(?!static/).*$', accounts_views.fallback_home_view, name='fallback_home'),
 ]

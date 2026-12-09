@@ -6,20 +6,13 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.auth import AuthService, extract_raw_token
 from accounts.models import Employee
+from accounts.permissions import get_home_url_for_employee
 from catalog.models import Course, Module
 from enrollments.models import AuditLog
 
 
 def _redirect_for_role(employee):
-    if employee is None:
-        return '/'
-    if employee.app_role == 'employee':
-        return '/portal/'
-    if employee.app_role == 'instructor':
-        return '/instructor/'
-    if employee.app_role == 'manager':
-        return '/reports/'
-    return '/'
+    return get_home_url_for_employee(employee)
 
 
 def login_view(request):
@@ -134,3 +127,11 @@ def global_search_view(request):
         'accounts/search_results.html',
         {'q': q, 'modules': modules, 'courses': courses, 'employees': employees},
     )
+
+
+def fallback_home_view(request, unmatched=None):
+    """Redirige cualquier URL inexistente al inicio según el estado/rol del usuario."""
+    if request.employee is not None:
+        return redirect(_redirect_for_role(request.employee))
+    return redirect('/')
+

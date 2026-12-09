@@ -157,3 +157,17 @@ class OmantelTrainingSystemTests(TestCase):
         )
         self.assertEqual(expired_resp.status_code, 401)
 
+    def test_unknown_urls_redirect_to_home_without_404(self):
+        c = Client()
+        # Usuario no autenticado con ruta inexistente -> redirige al inicio (y luego a /login/)
+        resp_anon = c.get('/cualquier/cosa/inventada')
+        self.assertEqual(resp_anon.status_code, 302)
+        self.assertEqual(resp_anon.url, '/')
+
+        # Empleado autenticado con ruta inexistente o ID inexistente -> redirige a /portal/
+        c.post('/login/', {'username': 'ana.finanzas', 'password': 'omantel123'})
+        resp_emp = c.get('/ruta-que-no-existe/123')
+        self.assertEqual(resp_emp.status_code, 302)
+        self.assertEqual(resp_emp.url, '/portal/')
+
+
